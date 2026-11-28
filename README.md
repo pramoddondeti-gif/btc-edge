@@ -1,4 +1,4 @@
-# BTC Edge — Kalshi 15-minute Bitcoin
+# BTC Edge â€” Kalshi 15-minute Bitcoin
 
 A free, one-page live dashboard for Kalshi's **"BTC price up in next 15 mins?"** markets (series `KXBTC15M`):
 
@@ -19,31 +19,31 @@ average differed by **$0.18** (0.03 basis points). Run the check yourself with `
 ## Run it locally (everything works, including Kalshi)
 
 ```bash
-node tools/dev-server.mjs
+node tools/dev-server.mjs 8001
 ```
-Open http://localhost:8000. The dev server includes the Kalshi relay at `/kalshi`.
+Open http://localhost:8001 (port 8001, so it can run next to the MNQ Desk on 8000). The dev server includes the Kalshi relay at `/kalshi`.
 
 ## Put it online for free
 
-1. Push to GitHub → **Settings → Pages → Source: GitHub Actions**. The workflow retrains the model daily and deploys.
+1. Push to GitHub â†’ **Settings â†’ Pages â†’ Source: GitHub Actions**. The workflow retrains the model daily and deploys.
 2. **Kalshi relay (needed for the official target and Kalshi's price on the hosted site).** Kalshi blocks requests from
    web pages, so the site reads Kalshi through a tiny relay you own:
    1. Create a free account at https://dash.cloudflare.com
-   2. **Workers & Pages → Create → Create Worker** → name it e.g. `kalshi-relay` → **Deploy**
-   3. **Edit code** → replace everything with the contents of `worker/kalshi-relay.js` → **Deploy**
-   4. Copy the URL (`https://kalshi-relay.<you>.workers.dev`), paste it into the site's **Kalshi connection** box → **Save**
+   2. **Workers & Pages â†’ Create â†’ Create Worker** â†’ name it e.g. `kalshi-relay` â†’ **Deploy**
+   3. **Edit code** â†’ replace everything with the contents of `worker/kalshi-relay.js` â†’ **Deploy**
+   4. Copy the URL (`https://kalshi-relay.<you>.workers.dev`), paste it into the site's **Kalshi connection** box â†’ **Save**
 
    The relay only forwards read-only public market data for `KXBTC15M`. It needs no keys and does no trading.
    The site polls Kalshi's price about twice a second, which is ~7,200 relay requests per hour the page is open. Cloudflare's
-   free tier allows 100,000 per day (≈14 hours of viewing). Kalshi only offers a pushed live stream (WebSocket) to logged-in API users.
+   free tier allows 100,000 per day (â‰ˆ14 hours of viewing). Kalshi only offers a pushed live stream (WebSocket) to logged-in API users.
    Without it, the site still works, but the target is *estimated* the same way Kalshi computes it.
 
 ## Live Kalshi prices with your own read-only API key (optional, local only)
 
 Without a key the site polls Kalshi twice a second. With a key, the local server subscribes to Kalshi's live
-order-book stream and every price change shows up instantly (marked "⚡ live stream").
+order-book stream and every price change shows up instantly (marked "âš¡ live stream").
 
-1. On kalshi.com: **Account → Profile settings → API Keys → Create New API Key**. Copy the **Key ID** and save the
+1. On kalshi.com: **Account â†’ Profile settings â†’ API Keys â†’ Create New API Key**. Copy the **Key ID** and save the
    **private key** file it downloads (Kalshi shows it only once). Save it OUTSIDE this project, e.g. `~/.kalshi/setup.pem`.
 2. Turn it into a read-only key (cannot trade, cancel or move money):
    ```bash
@@ -62,7 +62,7 @@ it leaked, delete it on kalshi.com; it stops working immediately.
 When ON, every **A+ or A setup** places a Kalshi order automatically. It only works with `node tools/dev-server.mjs`
 on your own computer, and only while the page is open. Start on Kalshi's **demo** (fake money) first.
 
-1. Make a demo account at https://demo.kalshi.co, then **Account → API Keys → Create New API Key**. Save the private
+1. Make a demo account at https://demo.kalshi.co, then **Account â†’ API Keys â†’ Create New API Key**. Save the private
    key file as `~/.kalshi/demo-setup.pem` and copy the Key ID.
 2. Create a trading-only key (it can place orders but **cannot withdraw or transfer money**) and your limits file:
    ```bash
@@ -70,7 +70,7 @@ on your own computer, and only while the page is open. Start on Kalshi's **demo*
    ```
 3. Delete the setup key on the demo site, then delete `~/.kalshi/demo-setup.pem`.
 4. Run `node tools/dev-server.mjs`, open http://localhost:8000, and click **AUTO-TRADE** in the header.
-5. For real money later: repeat steps 1–3 on kalshi.com with `live` instead of `demo` (it switches `~/.kalshi/trading.json`
+5. For real money later: repeat steps 1â€“3 on kalshi.com with `live` instead of `demo` (it switches `~/.kalshi/trading.json`
    to live). Turning it on with real money asks you to confirm first.
 
 Limits (edit `~/.kalshi/trading.json`; they apply to automatic orders only, not to the website's flashes):
@@ -78,8 +78,8 @@ grades `["A+","A"]`, `minMinute` 8 (no auto-trades before minute 8 of the window
 `minConfluences` 3 (at least 3 of the 5 core confluences agree: price vs target, 5m flow, 15m flow, 5m momentum, acceleration), `maxDollarsPerTrade` 5, `dailyLossLimit` 5, `maxTradesPerWindow` 2.
 Rules the server enforces no matter what the page says:
 - Always **OFF** when the server starts; one click turns it on or off.
-- Immediate-or-cancel limit orders only: fills at the signal's price (+1¢ at most) or cancels, so nothing is left on the book.
-- Kalshi's price is re-checked right before each order: under 85¢, at least 60 seconds left in the window.
+- Immediate-or-cancel limit orders only: fills at the signal's price (+1Â¢ at most) or cancels, so nothing is left on the book.
+- Kalshi's price is re-checked right before each order: under 85Â¢, at least 60 seconds left in the window.
 - Daily stop: new trades are refused while losses plus money still at risk would exceed the limit, and auto-trading
   switches itself off once realized losses reach it (resets the next day, New York time).
 - Security: the key stays in `~/.kalshi/`; the server listens on 127.0.0.1 only, refuses requests addressed to any other host,
@@ -97,7 +97,7 @@ walk-forward backtest, and writes `data/kalshi.json`. Behind an HTTPS proxy, add
 
 - `js/core/kalshi-model.js`: the probability math (Brownian motion with Kalshi's 60-second averaging, features, calibration)
 - `js/core/math.js`: statistics and linear algebra (logistic regression via Newton's method, Cholesky, Brier/AUC)
-- `js/live/feeds.js`: exchange WebSockets → USD composite price and taker buy/sell flow
+- `js/live/feeds.js`: exchange WebSockets â†’ USD composite price and taker buy/sell flow
 - `js/live/kalshi.js`, `js/live/bars.js`, `js/live/forward.js`: Kalshi client, candles, forward-test log
 - `pipeline/`: data download + backtest; `worker/`: Kalshi relay; `tools/`: dev server and feed verifier
 
