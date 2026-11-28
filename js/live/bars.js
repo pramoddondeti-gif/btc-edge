@@ -46,8 +46,10 @@ export async function srCandles() {
   const [m15, h1] = await Promise.all([coinbase(900, 2), coinbase(3600, 3)]);
   return { 15: closed(m15, 15), 60: closed(h1, 60), 240: closed(group(h1, 240), 240) };
 }
-export const TIMEFRAMES = { '7m': 7, '15m': 15, '1h': 60, '4h': 240 };
+export const TIMEFRAMES = { '1m': 1, '3m': 3, '7m': 7, '15m': 15, '1h': 60, '4h': 240 };
 export async function chartCandles(tf) {
+  if (tf === '1m') return coinbase(60, 1);                      // 300 one-minute candles (5 hours)
+  if (tf === '3m') return group(await coinbase(60, 3), 3);      // 900 minutes -> 300 bars
   if (tf === '7m') return group(await coinbase(60, 8), 7);      // 2,400 minutes -> ~340 bars
   if (tf === '15m') return coinbase(900, 2);
   if (tf === '1h') return coinbase(3600, 2);

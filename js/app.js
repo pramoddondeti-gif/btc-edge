@@ -435,7 +435,7 @@ const series = chart.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4
 let targetLine = null, lastBar = null, tfMs = 15 * 60e3;
 async function loadChart() {
   const c = await chartCandles(st.tf);
-  tfMs = { '7m': 7, '15m': 15, '1h': 60, '4h': 240 }[st.tf] * 60e3;
+  tfMs = { '1m': 1, '3m': 3, '7m': 7, '15m': 15, '1h': 60, '4h': 240 }[st.tf] * 60e3;
   series.setData(c.map((k) => ({ time: k.t / 1000, open: k.o, high: k.h, low: k.l, close: k.c })));
   lastBar = c.length ? { ...c[c.length - 1] } : null;
   drawMarkers();
