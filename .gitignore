@@ -1,0 +1,11 @@
+pipeline/cache/
+
+node_modules/
+.DS_Store
+
+# never commit API keys or secrets
+*.pem
+*.key
+.kalshi/
+.env
+*kalshi*key*

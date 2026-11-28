@@ -1,0 +1,47 @@
+# Retrains the Kalshi 15-minute model on the latest settled windows once a day (free),
+# then publishes the static site with GitHub Pages. Enable Pages: Settings -> Pages -> Source: GitHub Actions.
+name: Update data & deploy
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # retrain only on the daily schedule or a manual run; a normal push just deploys the committed data
+      - uses: actions/cache@v4
+        if: github.event_name != 'push'
+        with:
+          path: pipeline/cache
+          key: kalshi-${{ github.run_id }}
+          restore-keys: kalshi-
+      - if: github.event_name != 'push'
+        run: node --max-old-space-size=6000 pipeline/build.mjs && node pipeline/signal-study.mjs
+      - name: Commit refreshed data
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "data-bot"
+          git config user.email "data-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "Refresh data" && git push)
+      - name: Collect site files
+        run: mkdir _site && cp -r index.html css js vendor data _site/ && touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/deploy-pages@v4

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BTC Edge</title>
+  <meta name="description" content="Live odds for Kalshi's 15-minute Bitcoin markets: target price, up/down probability, order flow and short-term predictions." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23f7931a'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>₿</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="vendor/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">₿</span>BTC Edge <span class="tag">Kalshi 15-min</span></div>
+    <div class="live">
+      <div class="px" id="px">—</div>
+      <div class="px-sub" id="px-sub">connecting to exchanges…</div>
+    </div>
+    <div class="autotrade" id="autotrade" hidden>
+      <button id="at-btn" class="at-btn off">AUTO-TRADE: OFF</button>
+      <div class="at-sub" id="at-sub"></div>
+    </div>
+    <div class="tv" id="tv-wrap" title="TradingView live quote (Coinbase BTC/USD), for cross-checking"></div>
+  </header>
+
+  <main>
+    <!-- KALSHI WINDOW -->
+    <section class="card hero" id="hero">
+      <div class="hero-head">
+        <div>
+          <div class="kicker">Kalshi · BTC up or down in 15 min</div>
+          <div class="window" id="win-label">—</div>
+        </div>
+        <div class="clock"><div class="kicker">Closes in</div><div class="count" id="countdown">--:--</div></div>
+      </div>
+
+      <div class="hero-grid">
+        <div class="stat">
+          <div class="kicker">Target price <span id="target-src" class="src"></span></div>
+          <div class="v" id="target">—</div>
+        </div>
+        <div class="stat">
+          <div class="kicker">BTC now</div>
+          <div class="v" id="now">—</div>
+          <div class="d" id="dist">—</div>
+        </div>
+        <div class="stat lean-box">
+          <div class="kicker">Our lean</div>
+          <div class="lean" id="lean">—</div>
+          <div class="d" id="lean-sub">—</div>
+        </div>
+        <div class="stat kalshi-box">
+          <div class="kicker">Kalshi live</div>
+          <div class="kv" id="kalshi-pct">—</div>
+          <div class="d" id="kalshi-sub">—</div>
+        </div>
+      </div>
+      <div class="signal" id="signal" hidden></div>
+
+      <div class="meter" aria-label="probability meter">
+        <div class="meter-fill" id="meter-fill"></div>
+        <div class="meter-mid"></div>
+        <div class="meter-kalshi" id="meter-kalshi" title="Kalshi market price"></div>
+      </div>
+      <div class="meter-labels"><span>▼ DOWN <b id="p-down">—</b></span><span id="kalshi-line" class="muted">Kalshi market: —</span><span><b id="p-up">—</b> UP ▲</span></div>
+
+      <div class="why" id="why"></div>
+      <div class="record" id="record"></div>
+    </section>
+
+    <!-- SHORT-TERM PREDICTIONS -->
+    <section class="preds">
+      <div class="card pred" id="pred-5"></div>
+      <div class="card pred" id="pred-15"></div>
+      <div class="card pred" id="pred-60"></div>
+    </section>
+
+    <!-- ORDER FLOW -->
+    <section class="card flow">
+      <div class="row-head">
+        <h3>Order flow: buyers vs sellers <span class="muted small">live · last 60 seconds</span></h3>
+      </div>
+      <div class="flowbar"><div class="fb-buy" id="fb-buy"></div><div class="fb-sell" id="fb-sell"></div><div class="fb-mid"></div></div>
+      <div class="flow-labels"><span class="up" id="fb-buy-l">—</span><span class="muted small" id="fb-note">—</span><span class="down" id="fb-sell-l">—</span></div>
+      <div class="venues" id="fb-venues"></div>
+    </section>
+
+    <!-- CHART -->
+    <section class="card">
+      <div class="row-head">
+        <h3>BTC / USD <span class="muted small">Coinbase candles · live</span></h3>
+        <div class="seg" id="tf"><button data-tf="7m">7m</button><button data-tf="15m" class="active">15m</button><button data-tf="1h">1h</button><button data-tf="4h">4h</button></div>
+      </div>
+      <div class="chart-wrap"><div class="chart" id="chart"></div><div class="chart-pop" id="chart-pop" hidden></div></div>
+      <div class="muted small legend"><span class="sw" style="background:#f7931a"></span>Kalshi target · <span class="sw" style="background:#a855f7"></span>4h level · <span class="sw" style="background:#3b82f6"></span>1h level · <span class="sw" style="background:#94a3b8"></span>15m level (S = support, R = resistance) · times in ET</div>
+    </section>
+
+    <details class="card about">
+      <summary>How the lean is calculated</summary>
+      <div id="about"></div>
+    </details>
+
+    <section class="card settings">
+      <div class="row-head"><h3>Kalshi connection</h3><span class="small" id="relay-status"></span></div>
+      <p class="muted small">Kalshi blocks websites from reading its prices directly, so the site goes through a small free relay you own (setup steps in the README, about 5 minutes). Without it, the target is estimated from the same exchanges Kalshi uses, and the Kalshi market price isn't shown.</p>
+      <div class="relay-row"><input id="relay" placeholder="https://kalshi-relay.yourname.workers.dev" /><button id="relay-save">Save</button></div>
+    </section>
+  </main>
+
+  <footer>Not financial advice. Probabilities, not promises. Prices: Coinbase, Kraken, Bitstamp, Gemini (USD); flow also includes Binance. Kalshi data via api.elections.kalshi.com.</footer>
+  <div class="flash" id="flash"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
