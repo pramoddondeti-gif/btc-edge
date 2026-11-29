@@ -22,17 +22,18 @@ import crypto from 'node:crypto';
 import { sign, KEY_DIR } from './kalshi-auth.mjs';
 import { kalshiFee } from '../js/core/kalshi-model.js';
 
-const BASES = { demo: 'https://external-api.demo.kalshi.co', live: 'https://external-api.kalshi.com' };
+// paper = fake money, no key: real Kalshi prices + results from the public API (same markets the page shows),
+// fills simulated at Kalshi's current ask. Default when trading.json is missing.
+const BASES = { paper: 'https://api.elections.kalshi.com', demo: 'https://external-api.demo.kalshi.co', live: 'https://external-api.kalshi.com' };
 const API = '/trade-api/v2';
 const expand = (p) => (p && p.startsWith('~') ? path.join(process.env.HOME || process.env.USERPROFILE || '', p.slice(1)) : p);
 
 export function loadTradingConfig(file = path.join(KEY_DIR, 'trading.json')) {
-  if (!fs.existsSync(file)) return null;
-  const c = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!['demo', 'live'].includes(c.env)) throw new Error('trading.json: env must be "demo" or "live"');
-  const key = crypto.createPrivateKey(fs.readFileSync(expand(c.keyFile), 'utf8'));
+  const c = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { env: 'paper' };
+  if (!['paper', 'demo', 'live'].includes(c.env)) throw new Error('trading.json: env must be "paper", "demo" or "live"');
+  const key = c.env === 'paper' ? null : crypto.createPrivateKey(fs.readFileSync(expand(c.keyFile), 'utf8'));
   return {
-    env: c.env, cred: { id: c.keyId, key, type: key.asymmetricKeyType },
+    env: c.env, cred: key && { id: c.keyId, key, type: key.asymmetricKeyType },
     tiers: c.tiers || ['A+', 'A'], maxDollarsPerTrade: +(c.maxDollarsPerTrade ?? 5), dailyLossLimit: +(c.dailyLossLimit ?? 5),
     maxTradesPerWindow: +(c.maxTradesPerWindow ?? 2), maxPrice: 0.85, minSecondsLeft: 60,
     minMinute: +(c.minMinute ?? 8), minConfluences: +(c.minConfluences ?? 3),
@@ -54,6 +55,11 @@ export class Trader {
   // read-only login check: proves Kalshi accepts the key (never trades)
   async verify() {
     try {
+      if (this.cfg.env === 'paper') {   // no key: just confirm Kalshi's public market data is reachable
+        const r = await this.fetch(this.cfg.base + API + '/exchange/status');
+        this.keyCheck = r.ok ? { ok: true, msg: 'paper mode ✓ · fake money, live Kalshi prices (no key needed)' } : { ok: false, msg: `Kalshi public data unavailable (${r.status})` };
+        return this.log('Kalshi paper: ' + this.keyCheck.msg);
+      }
       const r = await this.api('GET', '/portfolio/balance');
       if (r.ok) {
         const bal = r.j.balance_dollars != null ? +r.j.balance_dollars : r.j.balance / 100;
@@ -87,6 +93,10 @@ export class Trader {
     return this.status();
   }
   async api(method, p, body) {
+    if (this.cfg.env === 'paper') {   // simulated immediate-or-cancel order: fills in full at the re-checked Kalshi price
+      if (method !== 'POST' || p !== '/portfolio/events/orders') return { ok: false, status: 400, j: {} };
+      return { ok: true, status: 201, j: { order_id: 'paper-' + crypto.randomUUID(), fill_count: body.count, average_fill_price: body.price } };
+    }
     const r = await this.fetch(this.cfg.base + API + p, { method, headers: { 'Content-Type': 'application/json', ...sign(this.cfg.cred, method, API + p) }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     return { ok: r.ok, status: r.status, j };
@@ -131,7 +141,7 @@ export class Trader {
       const filled = r.ok ? +(r.j.fill_count || 0) : 0, avg = r.j.average_fill_price != null ? +r.j.average_fill_price : null;
       const paid = filled ? (up ? avg ?? price : 1 - (avg ?? (1 - price))) : price;
       const rec = { at: Date.now(), day: this.today(), env: this.cfg.env, ticker: sig.ticker, side: sig.side, tier: sig.tier, count, filled, price: +paid.toFixed(4),
-        cost: +(filled * (paid + kalshiFee(paid))).toFixed(4), pnl: null, status: r.ok ? (filled ? 'filled' : 'not filled') : 'rejected ' + r.status + ' ' + (r.j.error?.code || ''), orderId: r.j.order_id || null, clientId: order.client_order_id };
+        cost: +(filled * (paid + kalshiFee(paid))).toFixed(4), pnl: null, status: r.ok ? (filled ? 'filled' : 'not filled') : 'rejected ' + r.status + ' ' + (r.j.error?.code || '') + (r.j.error?.code === 'insufficient_shard_balance' ? ' (your Kalshi cash is on a different exchange shard than this market; move it on kalshi.com, or set "env": "paper" in ~/.kalshi/trading.json)' : ''), orderId: r.j.order_id || null, clientId: order.client_order_id };
       this.trades.push(rec); this.save();
       this.log(`order ${rec.status}: ${sig.side} ${sig.ticker} ${filled}/${count} @ ${Math.round(paid * 100)}¢ (${sig.tier}, ${this.cfg.env})`);
       this.note = rec.status;

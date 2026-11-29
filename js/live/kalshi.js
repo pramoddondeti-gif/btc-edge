@@ -2,10 +2,13 @@
 export const WINDOW_MS = 15 * 60e3;
 export const windowOf = (t = Date.now()) => { const open = Math.floor(t / WINDOW_MS) * WINDOW_MS; return { open, close: open + WINDOW_MS }; };
 
+// Your Cloudflare relay (worker/kalshi-relay.js). Used automatically on the hosted site, so no setup per browser.
+export const DEFAULT_RELAY = 'https://kalshi-relay.pramoddondeti.workers.dev';
+
 export function relayBase() {
   let r = '';
   try { r = new URLSearchParams(location.search).get('relay') || localStorage.getItem('kalshiRelay') || ''; } catch {}
-  if (!r && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) r = location.origin + '/kalshi';   // dev server
+  if (!r) r = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin + '/kalshi' : DEFAULT_RELAY;   // dev server has its own relay
   return r.replace(/\/+$/, '');
 }
 export function setRelay(url) { try { localStorage.setItem('kalshiRelay', url.trim()); } catch {} }

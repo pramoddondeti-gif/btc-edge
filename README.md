@@ -60,7 +60,18 @@ it leaked, delete it on kalshi.com; it stops working immediately.
 ## Auto-trading (optional, local only, one-click on/off)
 
 When ON, every **A+ or A setup** places a Kalshi order automatically. It only works with `node tools/dev-server.mjs`
-on your own computer, and only while the page is open. Start on Kalshi's **demo** (fake money) first.
+on your own computer, and only while the page is open.
+
+**Paper mode (default, no key needed):** with no `~/.kalshi/trading.json`, or with `"env": "paper"` in it, auto-trading uses
+fake money against Kalshi's *real* public prices and results (the same markets the page shows). Fills are simulated at
+Kalshi's current price and logged to `~/.kalshi/trades-paper.json`. Just run the server and click **AUTO-TRADE**.
+
+Note for Kalshi's demo/live: Kalshi splits accounts into exchange shards, and KXBTC15M trades on shard 2. If your cash
+sits on shard 0, orders fail with `insufficient_shard_balance`, so move the cash on kalshi.com first. The trading key
+can't move it on purpose: it has no transfer permission. Kalshi's demo exchange also has its own prices, not the live ones the page shows.
+
+**Hosted site's Kalshi relay:** built in as `DEFAULT_RELAY` in `js/live/kalshi.js` (`https://kalshi-relay.pramoddondeti.workers.dev`),
+so every browser connects automatically. A relay saved in the page's box, or `?relay=` in the URL, overrides it.
 
 1. Make a demo account at https://demo.kalshi.co, then **Account â†’ API Keys â†’ Create New API Key**. Save the private
    key file as `~/.kalshi/demo-setup.pem` and copy the Key ID.

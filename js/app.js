@@ -291,7 +291,7 @@ function renderAT() {
   const s = AT.status; if (!s || !s.tiers) return;
   $('autotrade').hidden = false;
   const btn = $('at-btn'), live = s.env === 'live';
-  btn.textContent = `AUTO-TRADE: ${s.enabled ? 'ON' : 'OFF'}${live ? '' : ' (DEMO)'}`;
+  btn.textContent = `AUTO-TRADE: ${s.enabled ? 'ON' : 'OFF'}${live ? '' : ` (${s.env.toUpperCase()})`}`;
   btn.className = 'at-btn ' + (s.enabled ? 'on' : 'off') + (live ? ' live' : '');
   const last = s.recent?.[0];
   $('at-sub').innerHTML = (s.keyCheck ? `<span class="${s.keyCheck.ok ? 'up' : s.keyCheck.ok === false ? 'down' : ''}">${s.keyCheck.msg}</span><br>` : '') + `${s.tiers.join('/')} · auto-trades from minute ${s.minMinute} · ${s.minConfluences}/5+ confluences · $${s.maxDollarsPerTrade}/trade · stop at −$${s.dailyLossLimit}/day · today ${s.realizedToday >= 0 ? '+' : '−'}$${Math.abs(s.realizedToday).toFixed(2)}, at risk $${s.openRisk.toFixed(2)}` +
@@ -475,7 +475,7 @@ function renderRelayStatus() {
   if (!relayBase()) { el.innerHTML = '<span style="color:#eab308">● not connected (target estimated)</span>'; return; }
   el.innerHTML = st.kalshiErr ? `<span class="down">● relay error: ${st.kalshiErr}</span>` : '<span class="up">● connected to Kalshi</span>';
 }
-$('relay').value = (() => { try { return localStorage.getItem('kalshiRelay') || ''; } catch { return ''; } })();
+$('relay').value = (() => { try { return localStorage.getItem('kalshiRelay') || relayBase(); } catch { return relayBase(); } })();
 $('relay-save').addEventListener('click', () => { setRelay($('relay').value); pollKalshi(); });
 
 // ---------------- how it works ----------------
